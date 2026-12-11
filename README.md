@@ -35,6 +35,49 @@ docker run -p 4680:4680 -v weld-data:/data weld
 
 Sauvegarder Weld revient à sauvegarder ce dossier. En production, placez Weld derrière un reverse proxy HTTPS (les identifiants Git passent en HTTP Basic).
 
+## Auto-héberger sur un VPS
+
+Il faut un VPS avec Docker, un nom de domaine qui pointe dessus (ici `docs.exemple.com`) et les ports 80 et 443 ouverts.
+
+**1. Lancer Weld**, accessible uniquement depuis le serveur lui-même :
+
+```bash
+git clone https://github.com/Weldd2/weld.git && cd weld
+docker build -t weld .
+docker run -d --name weld --restart unless-stopped \
+  -p 127.0.0.1:4680:4680 -v weld-data:/data weld
+```
+
+**2. Mettre un reverse proxy HTTPS devant.** Le plus simple est [Caddy](https://caddyserver.com/docs/install), qui obtient et renouvelle le certificat tout seul. Dans `/etc/caddy/Caddyfile` :
+
+```
+docs.exemple.com {
+	reverse_proxy 127.0.0.1:4680
+}
+```
+
+puis `sudo systemctl reload caddy`.
+
+Avec nginx, deux réglages sont nécessaires en plus du `proxy_pass` : `proxy_set_header X-Forwarded-Proto $scheme;` (sans lui, le cookie de session n'est pas marqué `Secure`) et `client_max_body_size 0;` (sinon les `git push` volumineux sont refusés).
+
+**3. Créer le compte administrateur** en ouvrant `https://docs.exemple.com` aussitôt après le lancement : tant qu'aucun compte n'existe, le premier visiteur peut le créer.
+
+**Sauvegarder** : tout est dans le volume `weld-data`.
+
+```bash
+docker run --rm -v weld-data:/data -v "$PWD":/backup alpine \
+  tar czf /backup/weld-$(date +%F).tar.gz -C /data .
+```
+
+**Mettre à jour** : les données restent dans le volume.
+
+```bash
+git pull && docker build -t weld .
+docker rm -f weld
+docker run -d --name weld --restart unless-stopped \
+  -p 127.0.0.1:4680:4680 -v weld-data:/data weld
+```
+
 ## Travailler en local
 
 ```bash
