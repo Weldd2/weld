@@ -1,5 +1,7 @@
 # Weld
 
+**Français** · [English](README.en.md)
+
 Documentation en Markdown, éditable dans le navigateur **ou** en local : la source de vérité est un dépôt Git que Weld héberge lui-même. Aucune dépendance à GitHub, GitLab ou Codeberg.
 
 - **Publier** dans l'interface = un commit sur `main`.
