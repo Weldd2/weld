@@ -1,17 +1,19 @@
 # Weld
 
-**Français** · [English](README.en.md)
+**English** · [Français](README.fr.md)
 
-Documentation en Markdown, éditable dans le navigateur **ou** en local : la source de vérité est un dépôt Git que Weld héberge lui-même. Aucune dépendance à GitHub, GitLab ou Codeberg.
+Markdown documentation you can edit in the browser **or** locally: the source of truth is a Git repository that Weld hosts itself. No dependency on GitHub, GitLab or Codeberg.
 
-- **Publier** dans l'interface = un commit sur `main`.
-- **Enregistrer le brouillon** = un commit sur `draft/<utilisateur>`, invisible pour les autres lecteurs.
-- **En local** : `git clone`, on édite (ou on laisse son IA éditer), `git push`.
-- En cas de modification concurrente d'une même page, Weld fusionne automatiquement quand c'est possible, sinon il affiche un écran de résolution (version publiée / votre version).
+- **Publish** in the interface = a commit on `main`.
+- **Save draft** = a commit on `draft/<user>`, invisible to other readers.
+- **Locally**: `git clone`, edit (or let your AI edit), `git push`.
+- When the same page is modified concurrently, Weld merges automatically when it can; otherwise it shows a resolution screen (published version / your version).
 
-## Lancer
+The interface itself is in French.
 
-Prérequis : Node ≥ 22.18 et Git ≥ 2.38. Le serveur n'a aucune dépendance npm à l'exécution.
+## Running
+
+Requirements: Node ≥ 22.18 and Git ≥ 2.38. The server has no npm dependencies at runtime.
 
 ```bash
 npm install
@@ -19,9 +21,9 @@ npm run build
 npm start          # http://localhost:4680
 ```
 
-Au premier lancement, l'interface demande de créer le compte administrateur. Les autres comptes se créent ensuite depuis « Comptes ».
+On first launch, the interface asks you to create the administrator account. Other accounts are then created from "Comptes".
 
-Avec Docker :
+With Docker:
 
 ```bash
 docker build -t weld .
@@ -30,18 +32,18 @@ docker run -p 4680:4680 -v weld-data:/data weld
 
 ## Configuration
 
-| Variable    | Défaut   | Rôle                                               |
-| ----------- | -------- | -------------------------------------------------- |
-| `PORT`      | `4680`   | Port HTTP                                          |
-| `WELD_DATA` | `./data` | Dossier des données : dépôt `docs.git`, comptes, secret |
+| Variable    | Default  | Purpose                                                  |
+| ----------- | -------- | -------------------------------------------------------- |
+| `PORT`      | `4680`   | HTTP port                                                |
+| `WELD_DATA` | `./data` | Data folder: the `docs.git` repository, accounts, secret |
 
-Sauvegarder Weld revient à sauvegarder ce dossier. En production, placez Weld derrière un reverse proxy HTTPS (les identifiants Git passent en HTTP Basic).
+Backing up Weld means backing up this folder. In production, put Weld behind an HTTPS reverse proxy (Git credentials are sent as HTTP Basic).
 
-## Auto-héberger sur un VPS
+## Self-hosting on a VPS
 
-Il faut un VPS avec Docker, un nom de domaine qui pointe dessus (ici `docs.exemple.com`) et les ports 80 et 443 ouverts.
+You need a VPS with Docker, a domain name pointing to it (here `docs.example.com`), and ports 80 and 443 open.
 
-**1. Lancer Weld**, accessible uniquement depuis le serveur lui-même :
+**1. Start Weld**, reachable only from the server itself:
 
 ```bash
 git clone https://github.com/Weldd2/weld.git && cd weld
@@ -50,28 +52,28 @@ docker run -d --name weld --restart unless-stopped \
   -p 127.0.0.1:4680:4680 -v weld-data:/data weld
 ```
 
-**2. Mettre un reverse proxy HTTPS devant.** Le plus simple est [Caddy](https://caddyserver.com/docs/install), qui obtient et renouvelle le certificat tout seul. Dans `/etc/caddy/Caddyfile` :
+**2. Put an HTTPS reverse proxy in front.** The simplest is [Caddy](https://caddyserver.com/docs/install), which obtains and renews the certificate on its own. In `/etc/caddy/Caddyfile`:
 
 ```
-docs.exemple.com {
+docs.example.com {
 	reverse_proxy 127.0.0.1:4680
 }
 ```
 
-puis `sudo systemctl reload caddy`.
+then `sudo systemctl reload caddy`.
 
-Avec nginx, deux réglages sont nécessaires en plus du `proxy_pass` : `proxy_set_header X-Forwarded-Proto $scheme;` (sans lui, le cookie de session n'est pas marqué `Secure`) et `client_max_body_size 0;` (sinon les `git push` volumineux sont refusés).
+With nginx, two settings are needed on top of `proxy_pass`: `proxy_set_header X-Forwarded-Proto $scheme;` (without it, the session cookie is not marked `Secure`) and `client_max_body_size 0;` (otherwise large `git push` requests are rejected).
 
-**3. Créer le compte administrateur** en ouvrant `https://docs.exemple.com` aussitôt après le lancement : tant qu'aucun compte n'existe, le premier visiteur peut le créer.
+**3. Create the administrator account** by opening `https://docs.example.com` right after launch: as long as no account exists, the first visitor can create it.
 
-**Sauvegarder** : tout est dans le volume `weld-data`.
+**Back up**: everything lives in the `weld-data` volume.
 
 ```bash
 docker run --rm -v weld-data:/data -v "$PWD":/backup alpine \
   tar czf /backup/weld-$(date +%F).tar.gz -C /data .
 ```
 
-**Mettre à jour** : les données restent dans le volume.
+**Update**: the data stays in the volume.
 
 ```bash
 git pull && docker build -t weld .
@@ -80,40 +82,40 @@ docker run -d --name weld --restart unless-stopped \
   -p 127.0.0.1:4680:4680 -v weld-data:/data weld
 ```
 
-## Travailler en local
+## Working locally
 
 ```bash
-git clone http://<utilisateur>@<hôte>:4680/git/docs.git
+git clone http://<user>@<host>:4680/git/docs.git
 ```
 
-Les identifiants sont ceux du compte Weld. Pousser sur `main` publie ; pousser sur `draft/<utilisateur>` alimente votre brouillon dans l'interface.
+The credentials are those of your Weld account. Pushing to `main` publishes; pushing to `draft/<user>` feeds your draft in the interface.
 
-## Importer une documentation existante
+## Importing existing documentation
 
-**Fichiers Markdown** : bouton « Importer » de la barre latérale (plusieurs `.md` à la fois, publiés directement), ou en masse en les copiant dans un clone puis `git push`. Les images référencées en relatif (`![](assets/schema.png)`) s'affichent dans l'éditeur dès qu'elles sont dans le dépôt.
+**Markdown files**: the "Importer" button in the sidebar (several `.md` files at once, published directly), or in bulk by copying them into a clone and running `git push`. Images referenced with relative paths (`![](assets/diagram.png)`) show up in the editor as soon as they are in the repository.
 
-**Confluence** : exportez l'espace en HTML (*Paramètres de l'espace > Exporter l'espace > HTML*), puis convertissez le zip vers un clone du dépôt :
+**Confluence**: export the space as HTML (*Space settings > Export space > HTML*), then convert the zip into a clone of the repository:
 
 ```bash
-git clone http://<utilisateur>@<hôte>:4680/git/docs.git
-npm run import:confluence -- export-confluence.zip docs/      # ou docs/un-sous-dossier
-cd docs && git add . && git commit -m "Import Confluence" && git push
+git clone http://<user>@<host>:4680/git/docs.git
+npm run import:confluence -- confluence-export.zip docs/      # or docs/some-subfolder
+cd docs && git add . && git commit -m "Confluence import" && git push
 ```
 
-Sans droit d'export, un droit de lecture suffit en passant par l'API REST (Confluence Data Center, jeton d'accès personnel) :
+Without export permission, read access is enough when going through the REST API (Confluence Data Center, personal access token):
 
 ```bash
-CONFLUENCE_TOKEN=... npm run import:confluence -- --api https://confluence.exemple.com --space CLE docs/
+CONFLUENCE_TOKEN=... npm run import:confluence -- --api https://confluence.example.com --space KEY docs/
 ```
 
-La hiérarchie des pages est conservée (`page.md` + dossier `page/` pour ses sous-pages), les liens entre pages sont réécrits, les images et pièces jointes référencées sont copiées dans `assets/confluence/`. Les macros code et info/note/avertissement sont converties ; les autres macros sont réduites à leur contenu. Les fichiers déjà présents ne sont pas écrasés sans `--force`.
+The page hierarchy is preserved (`page.md` + a `page/` folder for its sub-pages), links between pages are rewritten, and referenced images and attachments are copied to `assets/confluence/`. Code and info/note/warning macros are converted; other macros are reduced to their content. Existing files are not overwritten without `--force`.
 
-## Développement
+## Development
 
 ```bash
-npm run dev        # API sur :4680, interface Vite sur :5173
+npm run dev        # API on :4680, Vite interface on :5173
 npm run typecheck
 ```
 
-- `server/` — serveur HTTP Node sans framework : API JSON, opérations Git sur dépôt bare (`git.ts`), service Git HTTP (`githttp.ts`), comptes (`auth.ts`).
-- `src/` — interface Vue 3 + Tiptap.
+- `server/` — framework-free Node HTTP server: JSON API, Git operations on a bare repository (`git.ts`), Git HTTP service (`githttp.ts`), accounts (`auth.ts`).
+- `src/` — Vue 3 + Tiptap interface.
