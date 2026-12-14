@@ -3,6 +3,7 @@ import { computed, onMounted, reactive, ref } from 'vue'
 import { api, ApiError, type SearchMode, type Commit, type Page, type PageFile, type User } from './api'
 import AuthForm from './components/AuthForm.vue'
 import Icon from './components/Icon.vue'
+import Onboarding from './components/Onboarding.vue'
 import PageEditor from './components/PageEditor.vue'
 import SearchPalette from './components/SearchPalette.vue'
 import TreeNode, { type Node } from './components/TreeNode.vue'
@@ -39,6 +40,26 @@ function setWidth(w: Width) {
   width.value = w
   try {
     localStorage.setItem('weld.width', w)
+  } catch {}
+}
+
+// Tutoriel d'accueil : proposé une fois par compte et par navigateur, rejouable depuis la barre latérale.
+const touring = ref(false)
+const tourKey = () => `weld.onboarded:${user.value?.username}`
+function offerTour() {
+  try {
+    touring.value = !!user.value && !localStorage.getItem(tourKey())
+  } catch {}
+}
+function replayTour() {
+  searching.value = null
+  dialog.value = null
+  touring.value = true
+}
+function endTour() {
+  touring.value = false
+  try {
+    localStorage.setItem(tourKey(), '1')
   } catch {}
 }
 
@@ -318,6 +339,7 @@ async function copyClone() {
 
 async function logout() {
   await api.logout()
+  touring.value = false
   user.value = null
 }
 
@@ -325,6 +347,7 @@ async function onAuth(u: User) {
   user.value = u
   needsSetup.value = false
   await guard(start)
+  offerTour()
 }
 
 const formatDate = (iso: string) => new Date(iso).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' })
@@ -358,7 +381,10 @@ onMounted(async () => {
   window.addEventListener('keydown', onKey)
   window.addEventListener('click', () => (menu.value = false))
   window.addEventListener('beforeunload', (e) => dirty.value && e.preventDefault())
-  if (me.user) await guard(start)
+  if (me.user) {
+    await guard(start)
+    offerTour()
+  }
 })
 </script>
 
@@ -377,29 +403,30 @@ onMounted(async () => {
           >
             <Icon :name="fold.open ? 'foldAll' : 'unfoldAll'" />
           </button>
-          <button class="icon-btn" title="Importer des fichiers Markdown" @click="ask('import')"><Icon name="upload" /></button>
-          <button class="icon-btn" title="Nouvelle page" @click="ask('new')"><Icon name="plus" /></button>
+          <button class="icon-btn" title="Importer des fichiers Markdown" data-tour="create" @click="ask('import')"><Icon name="upload" /></button>
+          <button class="icon-btn" title="Nouvelle page" data-tour="create" @click="ask('new')"><Icon name="plus" /></button>
         </header>
         <div class="search-row">
-          <button class="search" title="Rechercher une page ou dans le contenu" @click="searching = 'title'">
+          <button class="search" data-tour="search" title="Rechercher une page ou dans le contenu" @click="searching = 'title'">
             <Icon name="search" />
             <span>Rechercher…</span>
             <kbd>⌘K</kbd>
           </button>
         </div>
-        <nav>
+        <nav data-tour="tree">
           <ul class="tree">
             <TreeNode v-for="node in tree" :key="node.name" :node="node" :current="path" :depth="0" :fold="fold" />
           </ul>
         </nav>
         <footer>
-          <button class="clone" title="Copier la commande de clonage" @click="copyClone">
+          <button class="clone" data-tour="clone" title="Copier la commande de clonage" @click="copyClone">
             <span class="clone-label">Travailler en local<Icon name="copy" /></span>
             <code class="ellipsis">git clone {{ cloneUrl }}</code>
           </button>
           <div class="account">
             <span class="avatar">{{ initials }}</span>
             <span class="ellipsis">{{ user.name }}</span>
+            <button class="icon-btn" title="Revoir la visite guidée" @click="replayTour"><Icon name="help" /></button>
             <button v-if="user.admin" class="icon-btn" title="Comptes" @click="showUsers"><Icon name="users" /></button>
             <button class="icon-btn" title="Se déconnecter" @click="logout"><Icon name="logout" /></button>
           </div>
@@ -419,12 +446,12 @@ onMounted(async () => {
             <span v-if="dirty" class="unsaved" title="Modifications non enregistrées"></span>
           </div>
           <div class="actions">
-            <div class="segmented" role="group" aria-label="Mode d'édition">
+            <div class="segmented" role="group" aria-label="Mode d'édition" data-tour="modes">
               <button :class="{ on: !source }" @click="source = false">Visuel</button>
               <button :class="{ on: source }" @click="source = true">Markdown</button>
             </div>
             <div class="menu-wrap">
-              <button class="icon-btn" title="Autres actions" aria-label="Autres actions" @click.stop="menu = !menu">
+              <button class="icon-btn" title="Autres actions" data-tour="more" aria-label="Autres actions" @click.stop="menu = !menu">
                 <Icon name="more" />
               </button>
               <div v-if="menu" class="menu">
@@ -446,8 +473,8 @@ onMounted(async () => {
                 <button class="danger" :disabled="!page.published" @click="remove"><Icon name="trash" />Supprimer</button>
               </div>
             </div>
-            <button :disabled="busy || !dirty" title="⌘S" @click="saveDraft">Enregistrer le brouillon</button>
-            <button class="primary" :disabled="busy || !canPublish" @click="publish()">Publier</button>
+            <button :disabled="busy || !dirty" title="⌘S" data-tour="publish" @click="saveDraft">Enregistrer le brouillon</button>
+            <button class="primary" :disabled="busy || !canPublish" data-tour="publish" @click="publish()">Publier</button>
           </div>
         </header>
 
@@ -588,6 +615,8 @@ onMounted(async () => {
     </div>
 
     <SearchPalette v-if="searching" :key="searching" :initial-mode="searching" @close="searching = null" @select="openResult" />
+
+    <Onboarding v-if="touring && user" :name="user.name" @close="endTour" />
 
     <div v-if="notice" class="toast" role="status">{{ notice }}</div>
   </template>
